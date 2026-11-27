@@ -46,20 +46,4 @@ jobs:
             evals/report.json
             evals/report.md
 
-  deploy:
-    # Runs only on main, only after tests and the eval gate pass.
-    needs: test-and-eval
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      HF_SPACE: ${{ vars.HF_SPACE }}   # e.g. your-username/medguard
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          lfs: true
-      - name: Push to Hugging Face Space
-        if: env.HF_TOKEN != '' && env.HF_SPACE != ''
-        run: |
-          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" HEAD:main
+  
