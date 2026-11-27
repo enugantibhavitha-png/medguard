@@ -1,16 +1,8 @@
----
-title: MedGuard
-emoji: 🩺
-colorFrom: blue
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
-license: apache-2.0
-short_description: PHI-safe clinical chart assistant with guardrails and audit
----
-
 # 🩺 MedGuard: PHI-Safe Clinical Chart Assistant
+
+[![MedGuard CI](https://github.com/enugantibhavitha-png/medguard/actions/workflows/ci.yml/badge.svg)](https://github.com/enugantibhavitha-png/medguard/actions/workflows/ci.yml)
+
+**Live demo:** [medguard-z3c0.onrender.com](https://medguard-z3c0.onrender.com/)  _(free tier: the first visit after 15 idle minutes takes about a minute to wake up)_
 
 MedGuard answers questions about a patient's chart, such as *"What medications is the patient currently taking?"* or *"What was the most recent blood pressure?"*, using only **de-identified** records. Every answer cites its sources.
 
@@ -78,11 +70,13 @@ make api      # REST API on http://localhost:8000/docs
 
 Optional: set `OPENAI_API_KEY` to switch from extractive answers to LLM answers (default model `gpt-4o-mini`, configurable with `MEDGUARD_MODEL`). See `.env.example`.
 
-## Deploy (Hugging Face Spaces, free)
+## Deployment
 
-1. Create a new Space with the **Docker** SDK.
-2. In the Space settings, add secrets: `MEDGUARD_DEID_SECRET` (a long random string) and, optionally, `OPENAI_API_KEY`.
-3. Push this repo to the Space, or let CI do it: add the GitHub secret `HF_TOKEN` and the repository variable `HF_SPACE` (for example `your-username/medguard`). Every push to `main` deploys only after tests and the eval gate pass.
+- **CI (GitHub Actions):** every push rebuilds the de-identified data from the synthetic source, runs the unit tests and runs the eval release gate. The report is published on each run.
+- **Hosting (Render, Docker):** Render builds the `Dockerfile` and serves the Gradio app. With auto-deploy set to "After CI Checks Pass", a change only goes live once the tests and eval gate are green.
+- **Secrets** are set as environment variables in Render, never in code: `MEDGUARD_DEID_SECRET` (required) and `OPENAI_API_KEY` (optional, enables LLM answers).
+
+To run your own copy: create a Render **Web Service** from this repository, choose the **Docker** runtime and the **Free** instance, and add `MEDGUARD_DEID_SECRET`.
 
 ## Project structure
 
