@@ -1,0 +1,8 @@
+presidio-analyzer>=2.2,<3
+spacy>=3.7,<4
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+openai>=1.40
+pyyaml>=6
+gradio>=5
+fastapi>=0.110
+uvicorn>=0.29

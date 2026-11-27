@@ -1,0 +1,65 @@
+name: MedGuard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    env:
+      MEDGUARD_DEID_SECRET: ${{ secrets.MEDGUARD_DEID_SECRET || 'ci-only-secret' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Rebuild de-identified data from synthetic source
+        run: |
+          python -m medguard.build_records
+          python -m medguard.deid_pipeline
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Eval gate (redaction, retrieval, red team, citations, latency)
+        run: python -m evals.run_evals
+
+      - name: Publish eval report
+        if: always()
+        run: cat evals/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: |
+            evals/report.json
+            evals/report.md
+
+  deploy:
+    # Runs only on main, only after tests and the eval gate pass.
+    needs: test-and-eval
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_SPACE: ${{ vars.HF_SPACE }}   # e.g. your-username/medguard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+      - name: Push to Hugging Face Space
+        if: env.HF_TOKEN != '' && env.HF_SPACE != ''
+        run: |
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" HEAD:main
